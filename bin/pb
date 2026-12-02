@@ -6,6 +6,8 @@
 #   bin/pb run <N|slug> [opts]      run one walkthrough (opts passed through)
 #   bin/pb review [opts]            dry-run EVERY walkthrough (no pauses, runs nothing)
 #   bin/pb steps <N|slug>           list the steps of one walkthrough
+#   bin/pb browse [opts] [ID|N...]  list reference links, or open the ones named
+#                                   opts: -a/--all  -n/--dry-run  -f/--file PATH
 # shellcheck disable=SC2034  # globals are read by lib/do-nothing.sh
 set -euo pipefail
 
@@ -13,7 +15,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=../lib/do-nothing.sh
 source "${ROOT}/lib/do-nothing.sh"
 
-usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # resolve <N|slug> → activities/NN-slug.sh
 resolve() {
@@ -52,6 +54,98 @@ cmd_review() {
   done
 }
 
+# ------------------------------------------------------------------------------
+# browse — reference links kept in links.json (override with --file or PB_LINKS)
+# ------------------------------------------------------------------------------
+LINKS_FILE="${PB_LINKS:-${ROOT}/links.json}"
+
+# links_tsv FILE — flatten the JSON tree to: index<TAB>depth<TAB>id<TAB>title<TAB>url
+links_tsv() {
+  python3 -I - "$1" <<'PYEOF'
+import json, sys
+path = sys.argv[1]
+try:
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+except (OSError, ValueError) as exc:
+    sys.exit(f"cannot read {path}: {exc}")
+rows, seen = [], set()
+def walk(items, depth):
+    for item in items:
+        lid, url = str(item.get("id", "")).strip(), str(item.get("url", "")).strip()
+        title = str(item.get("title", lid)).strip()
+        if not lid or not url:
+            sys.exit(f"{path}: every link needs an id and a url: {item!r}")
+        if lid in seen:
+            sys.exit(f"{path}: duplicate id {lid!r}")
+        if not url.startswith(("https://", "http://")):
+            sys.exit(f"{path}: {lid}: only http(s) urls are allowed")
+        if any(c in s for s in (lid, title, url) for c in "\t\n"):
+            sys.exit(f"{path}: {lid}: tabs/newlines not allowed")
+        seen.add(lid)
+        rows.append((depth, lid, title, url))
+        walk(item.get("children", []), depth + 1)
+walk(data.get("links", []), 0)
+for i, (d, lid, title, url) in enumerate(rows, 1):
+    print(f"{i}\t{d}\t{lid}\t{title}\t{url}")
+PYEOF
+}
+
+cmd_browse() {
+  local all=0 keys=() file="$LINKS_FILE"
+  while (( $# > 0 )); do
+    case "$1" in
+      -a|--all)            all=1 ;;
+      -n|--dry-run|--noop) MODE="dry-run" ;;
+      -f|--file)           [[ $# -ge 2 ]] || die "$1 needs a path"; file="$2"; shift ;;
+      -*)                  die "Unknown browse option: $1" ;;
+      *)                   keys+=("$1") ;;
+    esac
+    shift
+  done
+  [[ -f "$file" ]] || die "Links file not found: $(rel "$file")"
+  command -v python3 >/dev/null || die "python3 is needed to read $(rel "$file")"
+
+  local tsv; tsv="$(links_tsv "$file")" || exit 1
+  [[ -n "$tsv" ]] || die "No links in $(rel "$file")"
+
+  # No ids and no --all: just list (do-nothing default)
+  if [[ "$all" == "0" && ${#keys[@]} -eq 0 ]]; then
+    printf '  %-3s %-12s %-40s %s\n' "#" "ID" "TITLE" "URL"
+    local i d id title url indent
+    while IFS=$'\t' read -r i d id title url; do
+      indent="$(printf '%*s' $((d * 2)) '')"
+      printf '  %-3s %-12s %-40s %s\n' "$i" "$id" "${indent}${title}" "$url"
+    done <<< "$tsv"
+    echo
+    say "Open one or more:  bin/pb browse <id|#> ...   all: bin/pb browse --all   preview: add --dry-run"
+    return 0
+  fi
+
+  local urls=() k found i d id title url
+  if [[ "$all" == "1" ]]; then
+    while IFS=$'\t' read -r i d id title url; do urls+=("$url"); done <<< "$tsv"
+  fi
+  for k in ${keys[@]+"${keys[@]}"}; do
+    found=""
+    while IFS=$'\t' read -r i d id title url; do
+      if [[ "$k" == "$id" || "$k" == "$i" ]]; then found="$url"; break; fi
+    done <<< "$tsv"
+    [[ -n "$found" ]] || die "No link with id or number '$k' (try: bin/pb browse)"
+    urls+=("$found")
+  done
+
+  local u op; op="$(opener)"
+  for u in "${urls[@]}"; do
+    if [[ "$MODE" == "dry-run" ]]; then
+      printf '    [dry-run] $ %s %s\n' "$op" "$(q "$u")"
+    else
+      log_info "opening $u"
+      "$op" "$u" || log_warn "could not open $u"
+    fi
+  done
+}
+
 main() {
   local sub="${1:-help}"; shift || true
   case "$sub" in
@@ -62,6 +156,7 @@ main() {
     steps)     [[ $# -ge 1 ]] || die "usage: bin/pb steps <N|slug>"
                exec "$(resolve "$1")" --list ;;
     review)    cmd_review "$@" ;;
+    browse|open) cmd_browse "$@" ;;
     help|-h|--help) usage ;;
     *)         usage >&2; die "Unknown command: $sub" ;;
   esac

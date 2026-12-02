@@ -61,6 +61,20 @@ When you quit with `q`, the script prints the exact command to resume.
 9. Challenges: extend it in your working copy
 10. Reflect and record notes in `./tmp/work/NN-slug/notes.md`
 
+## Reference links
+
+`links.json` holds the PicoBricks reference links: the website, the web IDE, the upstream repo and the e-books. A child link nests under its parent.
+
+```bash
+bin/pb browse                 # list the links (opens nothing)
+bin/pb browse ide ide-ebook   # open by id…
+bin/pb browse 1 3             # …or by number
+bin/pb browse --all -n        # preview opening everything (dry-run)
+bin/pb browse -f my.json      # use another file (or set PB_LINKS)
+```
+
+Each entry needs a unique `id`, a `title` and an `http(s)` `url`, with optional `children`. Other URL schemes are rejected, so a links file can't open local files or apps.
+
 ## Layout
 
 ```
@@ -69,7 +83,8 @@ activities/NN-<slug>.sh       one walkthrough per activity (hand-editable)
 activities/catalog.tsv        curated content each walkthrough was generated from
 lib/do-nothing.sh             framework: modes, args, say/cmd/todo/pause, step runner
 lib/steps.sh                  default 10-step progression + per-track instructions
-bin/pb                        list / run / steps / review / setup
+bin/pb                        list / run / steps / review / setup / browse
+links.json                    reference links for `bin/pb browse`
 tools/generate-activities.sh  catalog → activity scripts (never overwrites without --force)
 openspec/                     proposal, spec, design and tasks for this work
 tmp/                          upstream checkout, working copies, notes (git-ignored)

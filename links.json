@@ -1,0 +1,14 @@
+{
+  "$comment": "Reference links opened by `bin/pb browse`. Each link needs a unique id, a title and an http(s) url; children nest under a parent.",
+  "links": [
+    { "id": "site",   "title": "PicoBricks website",          "url": "https://picobricks.com/" },
+    { "id": "ide",    "title": "PicoBricks IDE (web)",        "url": "https://ide.picobricks.com/index.html" },
+    { "id": "github", "title": "Upstream repo: Robotistan/PicoBricks", "url": "https://github.com/Robotistan/PicoBricks" },
+    {
+      "id": "ebooks", "title": "Learn with PicoBricks e-books", "url": "https://picobricks.com/pages/ebook-learn-with-picobricks",
+      "children": [
+        { "id": "ide-ebook", "title": "PicoBricks IDE e-book (v2)", "url": "https://picobricks.com/pages/picobricks-ide-e-book-v2" }
+      ]
+    }
+  ]
+}
