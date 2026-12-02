@@ -1,0 +1,12 @@
+schema: spec-driven
+context: |
+  Learning-material project wrapping the upstream Robotistan/PicoBricks repo.
+  Upstream lives (uncommitted) in ./tmp/PicoBricks; never commit ./tmp.
+  All temporary/working files go in ./tmp, never /tmp.
+  Tooling is bash (set -euo pipefail) following the do-nothing scripting
+  pattern: each step is a function that prints instructions and waits, so
+  steps can be automated one at a time. Every script supports a dry-run/noop
+  mode that executes nothing.
+  Target hardware: PicoBricks board (V1/V2) with Raspberry Pi Pico / Pico W.
+  Languages per activity: PicoBricks IDE (.pb), MicroBlocks (.ubp),
+  MicroPython (.py), Arduino (.ino).

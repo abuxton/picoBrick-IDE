@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# bin/pb — find and launch PicoBricks do-nothing walkthroughs.
+#
+#   bin/pb list                     list walkthroughs with the tracks each has
+#   bin/pb setup [opts]             run activities/00-setup.sh
+#   bin/pb run <N|slug> [opts]      run one walkthrough (opts passed through)
+#   bin/pb review [opts]            dry-run EVERY walkthrough (no pauses, runs nothing)
+#   bin/pb steps <N|slug>           list the steps of one walkthrough
+# shellcheck disable=SC2034  # globals are read by lib/do-nothing.sh
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=../lib/do-nothing.sh
+source "${ROOT}/lib/do-nothing.sh"
+
+usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; }
+
+# resolve <N|slug> → activities/NN-slug.sh
+resolve() {
+  local key="$1" f
+  [[ "$key" =~ ^[0-9]$ ]] && key="0$key"
+  for f in "$ROOT"/activities/[0-9][0-9]-*.sh; do
+    local base; base="$(basename "$f" .sh)"
+    if [[ "${base%%-*}" == "$key" || "${base#*-}" == "$key" || "$base" == "$key" ]]; then
+      printf '%s' "$f"; return 0
+    fi
+  done
+  die "No walkthrough matches '$1' (try: bin/pb list)"
+}
+
+cmd_list() {
+  local f base dir title tracks
+  UPSTREAM_OK=0; [[ -d "$PICOBRICKS_DIR/$ACTIVITIES_SUBDIR" ]] && UPSTREAM_OK=1
+  [[ "$UPSTREAM_OK" == "1" ]] || log_warn "Upstream not found at $(rel "$PICOBRICKS_DIR"); track list unavailable. Run: bin/pb setup"
+  printf '  %-36s %-28s %s\n' "SCRIPT" "TITLE" "TRACKS"
+  for f in "$ROOT"/activities/[0-9][0-9]-*.sh; do
+    base="$(basename "$f")"
+    title="$(sed -n 's/^ACTIVITY_TITLE="\(.*\)"$/\1/p' "$f")"
+    dir="$(sed -n 's/^ACTIVITY_DIR="\([^"]*\)".*/\1/p' "$f")"
+    tracks="-"
+    if [[ -n "$dir" && "$UPSTREAM_OK" == "1" ]]; then
+      ACTIVITY_DIR="$dir"; tracks="$(available_tracks)"
+    fi
+    printf '  %-36s %-28s %s\n' "$base" "${title:-setup}" "${tracks:--}"
+  done
+}
+
+cmd_review() {
+  local f
+  for f in "$ROOT"/activities/[0-9][0-9]-*.sh; do
+    "$f" --dry-run "$@" || log_warn "$(basename "$f") exited non-zero"
+  done
+}
+
+main() {
+  local sub="${1:-help}"; shift || true
+  case "$sub" in
+    list|ls)   cmd_list ;;
+    setup)     exec "$ROOT/activities/00-setup.sh" "$@" ;;
+    run)       [[ $# -ge 1 ]] || die "usage: bin/pb run <N|slug> [options]"
+               local f; f="$(resolve "$1")"; shift; exec "$f" "$@" ;;
+    steps)     [[ $# -ge 1 ]] || die "usage: bin/pb steps <N|slug>"
+               exec "$(resolve "$1")" --list ;;
+    review)    cmd_review "$@" ;;
+    help|-h|--help) usage ;;
+    *)         usage >&2; die "Unknown command: $sub" ;;
+  esac
+}
+
+main "$@"
