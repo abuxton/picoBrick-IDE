@@ -1,5 +1,11 @@
 # PicoBricks learning walkthroughs (do-nothing scripts)
 
+[![Bash 3.2+](https://img.shields.io/badge/bash-3.2%2B-4EAA25?logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/)
+[![Hardware: Raspberry Pi Pico](https://img.shields.io/badge/hardware-Raspberry_Pi_Pico-A22846?logo=raspberrypi&logoColor=white)](https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html)
+[![Upstream PicoBricks last commit](https://img.shields.io/github/last-commit/Robotistan/PicoBricks?label=upstream%20PicoBricks)](https://github.com/Robotistan/PicoBricks)
+[![Pattern: do-nothing scripting](https://img.shields.io/badge/pattern-do--nothing_scripting-informational)](https://blog.danslimmon.com/2019/07/15/do-nothing-scripting-the-key-to-gradual-automation/)
+[![Workflow: OpenSpec](https://img.shields.io/badge/workflow-OpenSpec-blue)](https://github.com/Fission-AI/OpenSpec)
+
 Step-by-step learning material for the [Robotistan/PicoBricks](https://github.com/Robotistan/PicoBricks) activities. Each activity has a **do-nothing script**: it walks you through the activity one step at a time, shows you the commands to run, and waits for you. It never does anything you haven't asked for.
 
 The approach comes from Dan Slimmon's [Do-nothing scripting: the key to gradual automation](https://blog.danslimmon.com/2019/07/15/do-nothing-scripting-the-key-to-gradual-automation/). Every step is a separate bash function, so you can automate any one of them later without touching the rest.
