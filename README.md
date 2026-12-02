@@ -121,5 +121,7 @@ To add or change curated content, edit `activities/catalog.tsv` and run `tools/g
 ## References
 
 - https://picobricks.com/
-  - https://ide.picobricks.com/index.html
-  - https://github.com/Robotistan/PicoBricks
+- https://ide.picobricks.com/index.html
+- https://github.com/Robotistan/PicoBricks
+- https://picobricks.com/pages/ebook-learn-with-picobricks
+  - https://picobricks.com/pages/picobricks-ide-e-book-v2
